@@ -1,0 +1,81 @@
+// This is your Prisma schema file — the single source of truth for your DB structure.
+// Every table, every column, every relation is defined here.
+// When you change this file, you run `npx prisma migrate dev` to apply it to the DB.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Reads DATABASE_URL from your .env file — NEVER hardcode credentials here
+  url      = env("DATABASE_URL")
+}
+
+// CareHome = one residential children's care home
+// In PostgreSQL this becomes a table called "CareHome"
+model CareHome {
+  // @id         = this is the primary key
+  // @default(cuid()) = Prisma auto-generates a collision-resistant string ID
+  //   e.g. "clh7x2k3r0000qwerty123456"
+  //   Why not auto-increment integers? cuid() is safer to expose in URLs
+  //   (you can't guess /homes/3 and stumble on private data)
+  id String @id @default(cuid())
+
+  name     String
+  location String
+
+  // Only these 3 values are valid — we'll enforce this in GraphQL/Zod too
+  status String @default("active")
+
+  youngPersonsCount Int    @default(0)
+  manager           String
+  phone             String
+
+  // @default(now()) = PostgreSQL sets this to current timestamp on INSERT
+  createdAt DateTime @default(now())
+
+  // @updatedAt = Prisma automatically updates this on every .update() call
+  // You never set this manually — Prisma handles it
+  updatedAt DateTime @updatedAt
+
+  // Relation field: one CareHome has many YoungPersons
+  // This doesn't create a column — it's just for Prisma's query API
+  youngPersons YoungPerson[]
+  incidents    Incident[]
+}
+
+// YoungPerson = a child or young person living in a care home
+model YoungPerson {
+  id          String   @id @default(cuid())
+  name        String
+  dateOfBirth DateTime
+  roomNumber  String
+
+  // Foreign key: which CareHome does this YP live in?
+  // careHomeId is the actual DB column
+  // careHome   is the Prisma relation field (for queries like: yp.careHome.name)
+  careHomeId String
+  careHome   CareHome   @relation(fields: [careHomeId], references: [id])
+  incidents  Incident[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Incident {
+  id          String @id @default(cuid())
+  title       String
+  description String
+  severity    String @default("low")
+  status      String @default("open")
+
+  careHomeId String
+  careHome   CareHome @relation(fields: [careHomeId], references: [id])
+
+  youngPersonId String
+  youngPerson   YoungPerson @relation(fields: [youngPersonId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
