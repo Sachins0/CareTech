@@ -6,7 +6,8 @@
 // We import specific components from antd — only what we need.
 // In LiefCare, you NEVER import from a barrel: import antd from 'antd' ❌
 // Always import from the specific path like below ✅
-import { Layout, Menu, Typography, Badge, Avatar, Button, Spin, Alert } from "antd";
+import { Layout, Menu, Typography, Badge, Avatar, Button, Spin, Alert, Tag } from "antd";
+import { signOut, useSession } from "next-auth/react";
 
 // Next.js built-in Link — smarter than a plain <a> tag.
 // It prefetches the destination page in the background = instant navigation.
@@ -50,6 +51,7 @@ const STATUS_COLOUR: Record<CareHome["status"], string> = {
 // --- THE PAGE COMPONENT ---
 // This is a default export — Next.js requires this for page files.
 export default function DashboardPage() {
+  const { data: session } = useSession();
   const {data, loading, error} = useQuery<{homes: CareHome[]}>(GET_HOMES);
   const homes = data?.homes ?? [];
   const openIncidentsCount = homes.reduce(
@@ -108,12 +110,23 @@ export default function DashboardPage() {
             Care Homes Overview
           </Title>
 
-          {/* Right side of header: notification bell + user avatar */}
-          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          {/* Right side of header: notification bell + logged-in staff + sign out */}
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <Badge count={3} size="small">
               <BellOutlined style={{ fontSize: 18, cursor: "pointer" }} />
             </Badge>
             <Avatar icon={<UserOutlined />} style={{ background: "#1677ff" }} />
+            {session?.user && (
+              <>
+                <Text strong>{session.user.name}</Text>
+                <Tag color={session.user.role === "manager" ? "purple" : "blue"}>
+                  {session.user.role}
+                </Tag>
+                <Button size="small" onClick={() => signOut({ callbackUrl: "/login" })}>
+                  Sign Out
+                </Button>
+              </>
+            )}
           </div>
         </Header>
 

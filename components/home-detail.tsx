@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useQuery } from "@apollo/client/react";
-import { Alert, Badge, Spin, Table, Tag, Typography } from "antd";
+import { Alert, Badge, Button, Spin, Table, Tag, Typography } from "antd";
 import { AddIncidentModal } from "@/components/add-incident-modal";
+import { SignOffPinModal } from "@/components/signoff-pin-modal";
 import { GET_HOME } from "@/gql_queries/homes";
+import { useSignOffStore } from "@/store/use-signoff-store";
 
 const { Title, Text } = Typography;
 
@@ -39,7 +42,10 @@ interface CareHomeDetail {
 }
 
 export function HomeDetail({ id }: { id: string }) {
-  // TODO (Task 2): Replace this placeholder with:
+  const { data: session } = useSession();
+  const openSignOff = useSignOffStore((state) => state.openSignOff);
+  const canSignOff = session?.user?.editPrivileges.includes("signoff") ?? false;
+
   const {data, loading, error} = useQuery<{ home: CareHomeDetail | null }>(GET_HOME, { variables: { id } })
   const home = data ?. home;
 
@@ -102,6 +108,27 @@ export function HomeDetail({ id }: { id: string }) {
       ),
     },
     { title: "Status", dataIndex: "status", key: "status" },
+    {
+      title: "Action",
+      key: "action",
+      render: (_: unknown, record: Incident) => {
+        if (record.status === "signed_off") {
+          return <Tag color="green">Signed Off</Tag>;
+        }
+        if (!canSignOff) {
+          return <Text type="secondary">Awaiting Manager</Text>;
+        }
+        return (
+          <Button
+            size="small"
+            type="primary"
+            onClick={() => openSignOff(record.id, record.title)}
+          >
+            Sign Off
+          </Button>
+        );
+      },
+    },
   ];
 
   return (
@@ -165,6 +192,8 @@ export function HomeDetail({ id }: { id: string }) {
         pagination={false}
         locale={{ emptyText: "No incidents logged for this home yet" }}
       />
+
+      <SignOffPinModal careHomeId={home.id} />
     </div>
   );
 }

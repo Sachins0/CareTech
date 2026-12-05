@@ -5,9 +5,14 @@
 // (so `export const metadata` keeps working!).
 "use client";
 
+import { SessionProvider } from "next-auth/react";
 import { ApolloProvider } from "@apollo/client/react";
 import { apolloClient } from "@/lib/apollo-client";
 
 export function ApolloWrapper({ children }: { children: React.ReactNode }) {
-  return <ApolloProvider client={apolloClient}>{children}</ApolloProvider>;
+  return (
+    <SessionProvider>
+      <ApolloProvider client={apolloClient}>{children}</ApolloProvider>
+    </SessionProvider>
+  );
 }

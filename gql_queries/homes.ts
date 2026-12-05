@@ -69,3 +69,12 @@ export const CREATE_INCIDENT = gql`
     }
   }
 `;
+
+export const SIGN_OFF_INCIDENT = gql`
+  mutation SignOffIncident($incidentId: String!, $pinCode: String!) {
+    signOffIncident(incidentId: $incidentId, pinCode: $pinCode) {
+      id
+      status
+    }
+  }
+`;

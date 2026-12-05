@@ -12,8 +12,33 @@ async function main() {
   console.log("🌱 Seeding database...");
 
   // deleteMany first so re-running the seed doesn't duplicate data
+  // Children/dependents MUST be deleted before parents (foreign key constraints!)
+  await prisma.incident.deleteMany();
   await prisma.youngPerson.deleteMany();
   await prisma.careHome.deleteMany();
+  await prisma.staffUser.deleteMany();
+
+  // Seed 2 staff accounts so we can test Role-Based Access Control (RBAC)
+  await prisma.staffUser.createMany({
+    data: [
+      {
+        email: "sarah@lief.care",
+        name: "Sarah Johnson",
+        password: "password123", // Demo only — in production Auth0 handles password hashing
+        role: "manager",
+        editPrivileges: ["incident", "signoff"],
+        pinCode: "1234",
+      },
+      {
+        email: "alex@lief.care",
+        name: "Alex Davies",
+        password: "password123",
+        role: "support_worker",
+        editPrivileges: ["incident"], // Can log incidents, CANNOT sign them off!
+        pinCode: "0000",
+      },
+    ],
+  });
 
   // Create 3 care homes with young persons attached
   const oakwood = await prisma.careHome.create({
@@ -80,6 +105,7 @@ async function main() {
   console.log(`   Oakwood House   — 4 YPs`);
   console.log(`   Sunrise Cottage — 3 YPs`);
   console.log(`   Riverside Lodge — 5 YPs`);
+  console.log(`   Staff users     — sarah@lief.care (manager), alex@lief.care (support_worker)`);
 }
 
 // Always disconnect Prisma when the script finishes
